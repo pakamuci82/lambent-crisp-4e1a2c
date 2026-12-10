@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Admin KPSPAMS TIRTA MUDA WISESA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #print-slip-area, #print-slip-area * { visibility: visible; }
+      #print-slip-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-sky-900 text-white flex-shrink-0">
+      <div class="p-5 border-b border-sky-800">
+        <div class="text-xs uppercase tracking-wider text-sky-300 font-semibold">Sistem Informasi Air Bersih</div>
+        <h1 class="text-lg font-bold mt-1">KPSPAMS TIRTA MUDA WISESA</h1>
+        <p class="text-xs text-sky-200 mt-1">Desa Tawangbanteng, Kec. Sukaratu, Kab. Tasikmalaya</p>
+      </div>
+      <nav class="p-3 space-y-1" id="sidebar-nav">
+        <button data-tab="dashboard" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg bg-sky-700 font-medium text-sm">Dashboard &amp; Siklus</button>
+        <button data-tab="customers" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Data Pelanggan (SR)</button>
+        <button data-tab="readings" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Catat Meter (Tgl 18-20)</button>
+        <button data-tab="invoices" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Tagihan &amp; Cetak Slip</button>
+        <button data-tab="ledger" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Buku Kas Umum (BKU)</button>
+        <button data-tab="reports" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Laporan Gangguan / NRW</button>
+        <button data-tab="tariffs" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Pengaturan Tarif Perdes</button>
+      </nav>
+      <div class="p-4 mt-auto border-t border-sky-800 text-xs text-sky-300">
+        <div>Sekretariat: Citamperas RT 03/08</div>
+        <div>WA Layanan: 0822-5912-4707</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-5 md:p-8 overflow-y-auto">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div>
+          <h2 id="page-title" class="text-2xl font-bold text-slate-900">Dashboard Operasional KPSPAMS</h2>
+          <p class="text-sm text-slate-500">Periode Aktif: <span id="active-period-label" class="font-semibold text-sky-700">2026-12</span></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="month" id="period-selector" value="2026-12" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
+          <button onclick="exportAllCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3.5 py-1.5 rounded-lg font-medium">Ekspor CSV</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold uppercase text-slate-400">Total Pelanggan Aktif</div>
+            <div id="kpi-customers" class="text-2xl font-bold text-slate-900 mt-1">0 SR</div>
+            <div class="text-xs text-emerald-600 mt-1">Sambungan Rumah Terdaftar</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold uppercase text-slate-400">Total Pemakaian Air</div>
+            <div id="kpi-usage" class="text-2xl font-bold text-sky-700 mt-1">0 m³</div>
+            <div class="text-xs text-slate-500 mt-1">Periode terpilih</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold uppercase text-slate-400">Tagihan Terbayar</div>
+            <div id="kpi-paid" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</div>
+            <div id="kpi-unpaid" class="text-xs text-amber-600 mt-1">Tunggakan: Rp 0</div>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold uppercase text-slate-400">Saldo Kas BKU</div>
+            <div id="kpi-cash" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</div>
+            <div id="kpi-tickets" class="text-xs text-rose-600 mt-1">0 gangguan terbuka</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-3">Kalender Siklus Standar PAMSIMAS</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div class="p-4 rounded-lg bg-sky-50 border border-sky-200">
+              <div class="font-bold text-sky-900">1. Pencatatan Meter (Tgl 18 – 20)</div>
+              <p class="text-slate-600 mt-1">Petugas lapangan mencatat angka meter air pelanggan via APK Android disertai foto stand meter.</p>
+            </div>
+            <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
+              <div class="font-bold text-amber-900">2. Penerbitan Slip (Tgl 24 – 25)</div>
+              <p class="text-slate-600 mt-1">Admin memverifikasi volume pemakaian dan menerbitkan slip tagihan ke aplikasi pelanggan / cetak slip.</p>
+            </div>
+            <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-900">3. Masa Pembayaran (Tgl 26 – 10)</div>
+              <p class="text-slate-600 mt-1">Pembayaran melalui petugas keliling, sekretariat Citamperas, atau transfer yang otomatis tercatat ke BKU.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PELANGGAN -->
+      <section id="tab-customers" class="tab-panel hidden space-y-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-4">Tambah Pelanggan Baru (Sambungan Rumah)</h3>
+          <form id="form-add-customer" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <input type="text" id="cust-no-sr" placeholder="No. SR (mis. TMW-08-004)" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="cust-name" placeholder="Nama Kepala Keluarga" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="cust-rtrw" placeholder="RT/RW (mis. RT 03/RW 08)" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="cust-address" placeholder="Alamat / Kampung" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="cust-wa" placeholder="No. WhatsApp (08...)" required class="border rounded-lg px-3 py-2" />
+            <input type="number" id="cust-meter" placeholder="Stand Meter Awal (m³)" min="0" value="0" required class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="md:col-span-3 bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan Pelanggan SR</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">No. SR</th>
+                <th class="p-3">Nama Pelanggan</th>
+                <th class="p-3">RT/RW &amp; Alamat</th>
+                <th class="p-3">No. WA</th>
+                <th class="p-3">Stand Terakhir</th>
+                <th class="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-customers" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: CATAT METER -->
+      <section id="tab-readings" class="tab-panel hidden space-y-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-4">Input Pencatatan Meter Air Bulanan</h3>
+          <form id="form-add-reading" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+            <select id="read-customer" required class="border rounded-lg px-3 py-2"></select>
+            <input type="number" id="read-curr" placeholder="Stand Meter Bulan Ini (m³)" min="0" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="read-notes" placeholder="Catatan lapangan (opsional)" class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan &amp; Terbitkan Tagihan</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">No. SR</th>
+                <th class="p-3">Pelanggan</th>
+                <th class="p-3">Stand Lalu</th>
+                <th class="p-3">Stand Kini</th>
+                <th class="p-3">Pemakaian (m³)</th>
+                <th class="p-3">Tanggal Catat</th>
+              </tr>
+            </thead>
+            <tbody id="table-readings" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: TAGIHAN & SLIP -->
+      <section id="tab-invoices" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">No. Tagihan</th>
+                <th class="p-3">Pelanggan</th>
+                <th class="p-3">Pakai</th>
+                <th class="p-3">Total Tagihan</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="table-invoices" class="divide-y"></tbody>
+          </table>
+        </div>
+
+        <!-- Area Cetak Slip Tagihan -->
+        <div id="print-slip-container" class="hidden bg-white p-6 rounded-xl shadow-sm border-2 border-dashed border-sky-400">
+          <div id="print-slip-area" class="max-w-lg mx-auto border border-slate-800 p-5 text-sm">
+            <div class="text-center border-b-2 border-slate-900 pb-3 mb-3">
+              <div class="font-bold text-base">KPSPAMS "TIRTA MUDA WISESA"</div>
+              <div class="text-xs">Pemerintah Desa Tawangbanteng, Kec. Sukaratu, Kab. Tasikmalaya</div>
+              <div class="text-xs">Sekretariat: Jl. Cipanas Galunggung - Citamperas RT 03/08 | WA: 0822-5912-4707</div>
+            </div>
+            <div id="slip-body" class="space-y-1.5"></div>
+          </div>
+          <div class="text-center mt-4">
+            <button onclick="window.print()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium">Cetak Slip Sekarang</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BUKU KAS UMUM -->
+      <section id="tab-ledger" class="tab-panel hidden space-y-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-4">Catat Transaksi Buku Kas Umum (BKU)</h3>
+          <form id="form-add-ledger" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+            <select id="bku-account" required class="border rounded-lg px-3 py-2">
+              <option value="1.1|Iuran Pemakaian Air|debit">1.1 - Iuran Air (Masuk)</option>
+              <option value="1.2|Biaya Sambungan Baru|debit">1.2 - Sambungan Baru (Masuk)</option>
+              <option value="2.1|Honorarium Pengelola|kredit">2.1 - Honorarium Pengelola (Keluar)</option>
+              <option value="2.2|Operasional Listrik &amp; Kaporit|kredit">2.2 - Operasional Listrik/Kaporit (Keluar)</option>
+              <option value="2.3|Pemeliharaan Pipa &amp; Jaringan|kredit">2.3 - Pemeliharaan Pipa (Keluar)</option>
+              <option value="2.4|Kontribusi PADes|kredit">2.4 - Kontribusi PADes (Keluar)</option>
+              <option value="2.5|Tabungan Cadangan Pengembangan|kredit">2.5 - Tabungan Cadangan (Keluar)</option>
+            </select>
+            <input type="number" id="bku-amount" placeholder="Nominal (Rp)" min="1" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="bku-desc" placeholder="Uraian Transaksi" required class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan ke BKU</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">Tanggal</th>
+                <th class="p-3">Kode Akun</th>
+                <th class="p-3">Uraian</th>
+                <th class="p-3 text-right">Kas Masuk (Debit)</th>
+                <th class="p-3 text-right">Kas Keluar (Kredit)</th>
+              </tr>
+            </thead>
+            <tbody id="table-ledger" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: LAPORAN GANGGUAN -->
+      <section id="tab-reports" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">Tiket</th>
+                <th class="p-3">Pelapor</th>
+                <th class="p-3">Jenis Gangguan</th>
+                <th class="p-3">Lokasi</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="table-reports" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 7: PENGATURAN TARIF -->
+      <section id="tab-tariffs" class="tab-panel hidden space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-xl">
+          <h3 class="font-bold text-slate-800 mb-4">Struktur Tarif Air Progresif (Cost Recovery)</h3>
+          <form id="form-tariff" class="space-y-3 text-sm">
+            <div>
+              <label class="block text-slate-600 mb-1">Biaya Beban / Abonemen Bulanan (Rp)</label>
+              <input type="number" id="tar-abonemen" class="w-full border rounded-lg px-3 py-2" required />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Tarif Blok I: 0 – 10 m³ (Rp / m³)</label>
+              <input type="number" id="tar-tier1" class="w-full border rounded-lg px-3 py-2" required />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Tarif Blok II: 11 – 20 m³ (Rp / m³)</label>
+              <input type="number" id="tar-tier2" class="w-full border rounded-lg px-3 py-2" required />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Tarif Blok III: Di atas 20 m³ (Rp / m³)</label>
+              <input type="number" id="tar-tier3" class="w-full border rounded-lg px-3 py-2" required />
+            </div>
+            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-lg font-medium">Simpan Perubahan Tarif</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
