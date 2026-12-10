@@ -1,5 +1,13 @@
-// Konfigurasi Koneksi Cloud Supabase untuk Sinkronisasi Real-time Web Admin <-> APK Android
-export const SUPABASE_CONFIG = {
-  url: "https://PROJECT_ID_ANDA.supabase.co",
-  anonKey: "SUPABASE_ANON_KEY_ANDA"
+// ============================================================================
+// KONFIGURASI KONEKSI SUPABASE - KPSPAMS "TIRTA MUDA WISESA"
+// ============================================================================
+window.KPSPAMS_CONFIG = {
+  // Project URL proyek PAMSIMAS_PRO Anda
+  supabaseUrl: "https://iltynyuaalxqjnchjege.supabase.co",
+
+  // Tempelkan Publishable Key lengkap (sb_publishable_...) dari menu Settings > API Keys
+  supabaseKey: "sb_publishable_ZqY1xtwt8LfGY3fPHWXM5g_ZTIynPSu",
+
+  // Domain internal otomatis agar pengurus cukup mengetik Username (misal: admin) tanpa @email
+  usernameDomain: "kpspams-tmw.id"
 };
