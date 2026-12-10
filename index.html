@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem Admin KPSPAMS TIRTA MUDA WISESA</title>
+  <title>Admin Cloud KPSPAMS TIRTA MUDA WISESA</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @media print {
       body * { visibility: hidden; }
@@ -20,15 +21,98 @@
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans">
-  <div class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- ====================================================================== -->
+  <!-- HALAMAN LOGIN PENGURUS                                                 -->
+  <!-- ====================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-sky-900 text-white p-6 text-center border-b border-sky-800">
+        <div class="inline-block px-3 py-1 rounded-full bg-sky-800 text-sky-200 text-xs font-semibold tracking-wider uppercase mb-2">
+          Portal Cloud KPSPAMS
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">KPSPAMS "TIRTA MUDA WISESA"</h1>
+        <p class="text-xs text-sky-200 mt-1">Desa Tawangbanteng, Kec. Sukaratu, Kab. Tasikmalaya</p>
+      </div>
+
+      <form id="form-login" class="p-6 space-y-4">
+        <div id="login-alert" class="hidden p-3 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+        <div>
+          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Username / Email Pengurus
+          </label>
+          <input
+            type="text"
+            id="login-username"
+            autocomplete="username"
+            placeholder="Contoh: admin atau bendahara"
+            required
+            class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-transparent"
+          />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Password
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="login-password"
+              autocomplete="current-password"
+              placeholder="Masukkan password akses"
+              required
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 pr-16 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-transparent"
+            />
+            <button
+              type="button"
+              id="toggle-password"
+              class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-sky-700 hover:text-sky-900"
+            >
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="btn-login-submit"
+          class="w-full bg-sky-700 hover:bg-sky-800 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm"
+        >
+          Masuk ke Dashboard Admin
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 text-center text-xs text-slate-400">
+          Sekretariat: Jl. Cipanas Galunggung - Citamperas RT 03/08
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- APLIKASI UTAMA DASHBOARD ADMIN (TERHUBUNG PENUH KE SUPABASE)           -->
+  <!-- ====================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
     <!-- Sidebar -->
-    <aside class="w-full md:w-64 bg-sky-900 text-white flex-shrink-0">
+    <aside class="w-full md:w-64 bg-sky-900 text-white flex-shrink-0 flex flex-col">
       <div class="p-5 border-b border-sky-800">
         <div class="text-xs uppercase tracking-wider text-sky-300 font-semibold">Sistem Informasi Air Bersih</div>
         <h1 class="text-lg font-bold mt-1">KPSPAMS TIRTA MUDA WISESA</h1>
         <p class="text-xs text-sky-200 mt-1">Desa Tawangbanteng, Kec. Sukaratu, Kab. Tasikmalaya</p>
       </div>
-      <nav class="p-3 space-y-1" id="sidebar-nav">
+
+      <!-- Info Akun Login Aktif -->
+      <div class="px-5 py-3 bg-sky-950/60 border-b border-sky-800 text-xs">
+        <div class="text-sky-300">Pengguna Aktif:</div>
+        <div id="logged-user-name" class="font-semibold text-white truncate">-</div>
+        <div class="flex items-center justify-between mt-1">
+          <span id="logged-user-role" class="px-2 py-0.5 rounded bg-sky-700 text-sky-100 uppercase text-[10px] font-bold">ADMIN</span>
+          <span id="auth-mode-badge" class="text-[10px] text-emerald-300">Supabase Cloud</span>
+        </div>
+      </div>
+
+      <nav class="p-3 space-y-1 flex-1" id="sidebar-nav">
         <button data-tab="dashboard" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg bg-sky-700 font-medium text-sm">Dashboard &amp; Siklus</button>
         <button data-tab="customers" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Data Pelanggan (SR)</button>
         <button data-tab="readings" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Catat Meter (Tgl 18-20)</button>
@@ -37,9 +121,19 @@
         <button data-tab="reports" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Laporan Gangguan / NRW</button>
         <button data-tab="tariffs" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-sky-800 text-sm">Pengaturan Tarif Perdes</button>
       </nav>
-      <div class="p-4 mt-auto border-t border-sky-800 text-xs text-sky-300">
-        <div>Sekretariat: Citamperas RT 03/08</div>
-        <div>WA Layanan: 0822-5912-4707</div>
+
+      <div class="p-4 border-t border-sky-800 space-y-3">
+        <button
+          id="btn-logout"
+          type="button"
+          class="w-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold py-2 px-3 rounded-lg transition"
+        >
+          Keluar (Logout)
+        </button>
+        <div class="text-xs text-sky-300">
+          <div>Sekretariat: Citamperas RT 03/08</div>
+          <div>WA Layanan: 0822-5912-4707</div>
+        </div>
       </div>
     </aside>
 
@@ -49,11 +143,15 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <h2 id="page-title" class="text-2xl font-bold text-slate-900">Dashboard Operasional KPSPAMS</h2>
-          <p class="text-sm text-slate-500">Periode Aktif: <span id="active-period-label" class="font-semibold text-sky-700">2026-12</span></p>
+          <div class="flex flex-wrap items-center gap-3 text-sm text-slate-500 mt-0.5">
+            <span>Periode Aktif: <strong id="active-period-label" class="text-sky-700">2026-12</strong></span>
+            <span id="cloud-sync-status" class="text-xs px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-medium">Menghubungkan ke database...</span>
+          </div>
         </div>
         <div class="flex items-center gap-2">
           <input type="month" id="period-selector" value="2026-12" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
-          <button onclick="exportAllCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3.5 py-1.5 rounded-lg font-medium">Ekspor CSV</button>
+          <button type="button" onclick="syncFromCloud()" class="bg-sky-700 hover:bg-sky-800 text-white text-sm px-3 py-1.5 rounded-lg font-medium">Muat Ulang</button>
+          <button type="button" onclick="exportAllCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3.5 py-1.5 rounded-lg font-medium">Ekspor CSV</button>
         </div>
       </div>
 
@@ -87,7 +185,7 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div class="p-4 rounded-lg bg-sky-50 border border-sky-200">
               <div class="font-bold text-sky-900">1. Pencatatan Meter (Tgl 18 – 20)</div>
-              <p class="text-slate-600 mt-1">Petugas lapangan mencatat angka meter air pelanggan via APK Android disertai foto stand meter.</p>
+              <p class="text-slate-600 mt-1">Petugas lapangan mencatat angka meter air pelanggan via APK Android atau Web Admin dan langsung tersimpan ke cloud.</p>
             </div>
             <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
               <div class="font-bold text-amber-900">2. Penerbitan Slip (Tgl 24 – 25)</div>
@@ -95,7 +193,7 @@
             </div>
             <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
               <div class="font-bold text-emerald-900">3. Masa Pembayaran (Tgl 26 – 10)</div>
-              <p class="text-slate-600 mt-1">Pembayaran melalui petugas keliling, sekretariat Citamperas, atau transfer yang otomatis tercatat ke BKU.</p>
+              <p class="text-slate-600 mt-1">Pembayaran melalui petugas keliling, sekretariat Citamperas, atau transfer otomatis masuk ke tabel BKU cloud.</p>
             </div>
           </div>
         </div>
@@ -106,13 +204,13 @@
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-slate-800 mb-4">Tambah Pelanggan Baru (Sambungan Rumah)</h3>
           <form id="form-add-customer" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <input type="text" id="cust-no-sr" placeholder="No. SR (mis. TMW-08-004)" required class="border rounded-lg px-3 py-2" />
+            <input type="text" id="cust-no-sr" placeholder="No. SR (mis. TMW-08-001)" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="cust-name" placeholder="Nama Kepala Keluarga" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="cust-rtrw" placeholder="RT/RW (mis. RT 03/RW 08)" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="cust-address" placeholder="Alamat / Kampung" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="cust-wa" placeholder="No. WhatsApp (08...)" required class="border rounded-lg px-3 py-2" />
             <input type="number" id="cust-meter" placeholder="Stand Meter Awal (m³)" min="0" value="0" required class="border rounded-lg px-3 py-2" />
-            <button type="submit" class="md:col-span-3 bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan Pelanggan SR</button>
+            <button type="submit" id="btn-save-customer" class="md:col-span-3 bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan Pelanggan SR ke Cloud</button>
           </form>
         </div>
 
@@ -141,7 +239,7 @@
             <select id="read-customer" required class="border rounded-lg px-3 py-2"></select>
             <input type="number" id="read-curr" placeholder="Stand Meter Bulan Ini (m³)" min="0" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="read-notes" placeholder="Catatan lapangan (opsional)" class="border rounded-lg px-3 py-2" />
-            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan &amp; Terbitkan Tagihan</button>
+            <button type="submit" id="btn-save-reading" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan &amp; Terbitkan Tagihan</button>
           </form>
         </div>
 
@@ -212,7 +310,7 @@
             </select>
             <input type="number" id="bku-amount" placeholder="Nominal (Rp)" min="1" required class="border rounded-lg px-3 py-2" />
             <input type="text" id="bku-desc" placeholder="Uraian Transaksi" required class="border rounded-lg px-3 py-2" />
-            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan ke BKU</button>
+            <button type="submit" id="btn-save-ledger" class="bg-sky-700 hover:bg-sky-800 text-white py-2 rounded-lg font-medium">Simpan ke BKU</button>
           </form>
         </div>
 
@@ -272,13 +370,14 @@
               <label class="block text-slate-600 mb-1">Tarif Blok III: Di atas 20 m³ (Rp / m³)</label>
               <input type="number" id="tar-tier3" class="w-full border rounded-lg px-3 py-2" required />
             </div>
-            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-lg font-medium">Simpan Perubahan Tarif</button>
+            <button type="submit" id="btn-save-tariff" class="bg-sky-700 hover:bg-sky-800 text-white px-4 py-2 rounded-lg font-medium">Simpan Perubahan Tarif ke Cloud</button>
           </form>
         </div>
       </section>
     </main>
   </div>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
