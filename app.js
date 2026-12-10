@@ -16,7 +16,6 @@ const supabaseClient = isSupabaseConfigured && window.supabase
 
 let currentAuthUser = null;
 
-// Cache memori untuk rendering cepat setelah ditarik dari Supabase
 let state = {
   tariffId: null,
   tariff: {
@@ -31,10 +30,6 @@ let state = {
   ledger: [],
   reports: []
 };
-
-// ============================================================================
-// 1. MODUL OTENTIKASI SUPABASE AUTH
-// ============================================================================
 
 function normalizeToEmail(usernameInput) {
   const clean = usernameInput.trim().toLowerCase();
@@ -92,7 +87,7 @@ document.getElementById('toggle-password').addEventListener('click', () => {
 
 async function initAuthSession() {
   if (!supabaseClient) {
-    showLoginError('Konfigurasi belum lengkap: Tempelkan Publishable Key Supabase pada file web-admin/config.js.');
+    showLoginError('Konfigurasi belum lengkap: Pastikan Publishable Key Supabase sudah terisi di config.js.');
     return;
   }
 
@@ -147,7 +142,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   hideLoginError();
 
   if (!supabaseClient) {
-    showLoginError('Publishable Key Supabase di config.js belum diisi.');
+    showLoginError('Publishable Key Supabase di config.js belum terdeteksi.');
     return;
   }
 
@@ -186,10 +181,6 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
   lockDashboard();
 });
 
-// ============================================================================
-// 2. SINKRONISASI PENUH KE DATABASE CLOUD SUPABASE (SELECT)
-// ============================================================================
-
 window.syncFromCloud = async function() {
   if (!supabaseClient) return;
   setSyncStatus('Menyinkronkan data...');
@@ -216,7 +207,6 @@ window.syncFromCloud = async function() {
       throw firstError;
     }
 
-    // Tarif
     if (tariffRes.data && tariffRes.data.length > 0) {
       const t = tariffRes.data[0];
       state.tariffId = t.id;
@@ -228,7 +218,6 @@ window.syncFromCloud = async function() {
       };
     }
 
-    // Pelanggan SR
     state.customers = (custRes.data || []).map(c => ({
       id: c.id,
       noSr: c.no_sr,
@@ -240,7 +229,6 @@ window.syncFromCloud = async function() {
       status: c.status || 'aktif'
     }));
 
-    // Catat Meter
     state.readings = (readRes.data || []).map(r => ({
       id: r.id,
       customerId: r.customer_id,
@@ -252,7 +240,6 @@ window.syncFromCloud = async function() {
       notes: r.notes || ''
     }));
 
-    // Tagihan
     state.invoices = (invRes.data || []).map(inv => ({
       id: inv.id,
       invNo: inv.invoice_no,
@@ -266,7 +253,6 @@ window.syncFromCloud = async function() {
       paidDate: inv.paid_at ? inv.paid_at.slice(0, 10) : null
     }));
 
-    // Buku Kas Umum (BKU)
     state.ledger = (ledRes.data || []).map(tx => ({
       id: tx.id,
       date: tx.tx_date,
@@ -277,7 +263,6 @@ window.syncFromCloud = async function() {
       desc: tx.description
     }));
 
-    // Laporan Gangguan
     state.reports = (repRes.data || []).map(rep => ({
       id: rep.id,
       code: rep.ticket_code,
@@ -295,10 +280,6 @@ window.syncFromCloud = async function() {
     setSyncStatus('Gagal sinkron: ' + err.message, true);
   }
 };
-
-// ============================================================================
-// 3. UTILITAS & NAVIGASI
-// ============================================================================
 
 function formatRupiah(num) {
   return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -335,11 +316,6 @@ document.getElementById('period-selector').addEventListener('change', (e) => {
   renderAll();
 });
 
-// ============================================================================
-// 4. OPERASI TULIS KE SUPABASE (INSERT & UPDATE)
-// ============================================================================
-
-// A. Tambah Pelanggan SR -> tabel `customers`
 document.getElementById('form-add-customer').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-save-customer');
@@ -372,7 +348,6 @@ document.getElementById('form-add-customer').addEventListener('submit', async (e
   }
 });
 
-// B. Input Catat Meter -> tabel `meter_readings` + `invoices` + update `customers`
 document.getElementById('form-add-reading').addEventListener('submit', async (e) => {
   e.preventDefault();
   const period = document.getElementById('period-selector').value;
@@ -402,7 +377,6 @@ document.getElementById('form-add-reading').addEventListener('submit', async (e)
     const usage = curr - customer.lastMeter;
     const bill = calculateProgressiveWaterBill(usage, state.tariff);
 
-    // 1. Insert ke meter_readings
     const { data: readingData, error: readErr } = await supabaseClient
       .from('meter_readings')
       .insert({
@@ -421,7 +395,6 @@ document.getElementById('form-add-reading').addEventListener('submit', async (e)
       return;
     }
 
-    // 2. Insert otomatis ke invoices (Tagihan)
     const invNo = `INV/${period.replace('-', '')}/${customer.noSr}`;
     const { error: invErr } = await supabaseClient
       .from('invoices')
@@ -442,7 +415,6 @@ document.getElementById('form-add-reading').addEventListener('submit', async (e)
       return;
     }
 
-    // 3. Update last_meter_value pada tabel customers
     const { error: custErr } = await supabaseClient
       .from('customers')
       .update({ last_meter_value: curr })
@@ -461,7 +433,6 @@ document.getElementById('form-add-reading').addEventListener('submit', async (e)
   }
 });
 
-// C. Pelunasan Tagihan -> update `invoices` + insert otomatis ke `cash_ledger` (BKU)
 window.markInvoicePaid = async function(invId) {
   const inv = state.invoices.find(i => i.id === invId);
   if (!inv || inv.status === 'paid') return;
@@ -474,7 +445,6 @@ window.markInvoicePaid = async function(invId) {
   const nowIso = new Date().toISOString();
   const todayDate = nowIso.slice(0, 10);
 
-  // 1. Update status tagihan menjadi paid
   const { error: invErr } = await supabaseClient
     .from('invoices')
     .update({
@@ -490,7 +460,6 @@ window.markInvoicePaid = async function(invId) {
     return;
   }
 
-  // 2. Masukkan otomatis sebagai Debit (Kas Masuk) di tabel cash_ledger (BKU)
   const { error: ledErr } = await supabaseClient
     .from('cash_ledger')
     .insert({
@@ -511,7 +480,6 @@ window.markInvoicePaid = async function(invId) {
   await syncFromCloud();
 };
 
-// D. Cetak Slip Tagihan Resmi
 window.previewSlip = function(invId) {
   const inv = state.invoices.find(i => i.id === invId);
   const cust = state.customers.find(c => c.id === inv.customerId);
@@ -537,7 +505,6 @@ window.previewSlip = function(invId) {
   container.scrollIntoView({ behavior: 'smooth' });
 };
 
-// E. Tambah Transaksi BKU Manual -> tabel `cash_ledger`
 document.getElementById('form-add-ledger').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-save-ledger');
@@ -574,7 +541,6 @@ document.getElementById('form-add-ledger').addEventListener('submit', async (e) 
   }
 });
 
-// F. Selesaikan Tiket Gangguan -> tabel `disturbance_reports`
 window.resolveReport = async function(repId) {
   const { error } = await supabaseClient
     .from('disturbance_reports')
@@ -592,7 +558,6 @@ window.resolveReport = async function(repId) {
   await syncFromCloud();
 };
 
-// G. Simpan Pengaturan Tarif -> tabel `tariff_configs`
 document.getElementById('form-tariff').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-save-tariff');
@@ -631,15 +596,12 @@ document.getElementById('form-tariff').addEventListener('submit', async (e) => {
   }
 });
 
-// H. Ekspor CSV Laporan Bulanan
 window.exportAllCSV = function() {
   const period = document.getElementById('period-selector').value;
-  let csv = 'No_Tagihan,No_SR,Nama_Pelanggan,Periode,Pemakaian_m3,Abonemen,Biaya_Pakai,Total,Status
-';
+  let csv = 'No_Tagihan,No_SR,Nama_Pelanggan,Periode,Pemakaian_m3,Abonemen,Biaya_Pakai,Total,Status\n';
   state.invoices.filter(i => i.period === period).forEach(inv => {
     const cust = state.customers.find(c => c.id === inv.customerId);
-    csv += `${inv.invNo},${cust ? cust.noSr : ''},"${cust ? cust.name : ''}",${inv.period},${inv.usage},${inv.abonemen},${inv.usageCost},${inv.total},${inv.status}
-`;
+    csv += `${inv.invNo},${cust ? cust.noSr : ''},"${cust ? cust.name : ''}",${inv.period},${inv.usage},${inv.abonemen},${inv.usageCost},${inv.total},${inv.status}\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -647,10 +609,6 @@ window.exportAllCSV = function() {
   link.download = `Laporan_Tagihan_KPSPAMS_${period}.csv`;
   link.click();
 };
-
-// ============================================================================
-// 5. RENDERING ANTARMUKA DARI DATA SUPABASE
-// ============================================================================
 
 function renderAll() {
   const period = document.getElementById('period-selector').value;
@@ -670,7 +628,6 @@ function renderAll() {
   document.getElementById('kpi-cash').textContent = formatRupiah(cashBalance);
   document.getElementById('kpi-tickets').textContent = `${openTickets} gangguan terbuka`;
 
-  // Tabel Pelanggan
   const custTbody = document.getElementById('table-customers');
   const readSelect = document.getElementById('read-customer');
   custTbody.innerHTML = '';
@@ -694,7 +651,6 @@ function renderAll() {
     });
   }
 
-  // Tabel Catat Meter
   const readTbody = document.getElementById('table-readings');
   readTbody.innerHTML = '';
   const periodReadings = state.readings.filter(r => r.period === period);
@@ -716,7 +672,6 @@ function renderAll() {
     });
   }
 
-  // Tabel Tagihan
   const invTbody = document.getElementById('table-invoices');
   invTbody.innerHTML = '';
   if (periodInvoices.length === 0) {
@@ -744,7 +699,6 @@ function renderAll() {
     });
   }
 
-  // Tabel BKU
   const ledTbody = document.getElementById('table-ledger');
   ledTbody.innerHTML = '';
   if (state.ledger.length === 0) {
@@ -763,7 +717,6 @@ function renderAll() {
     });
   }
 
-  // Tabel Laporan Gangguan
   const repTbody = document.getElementById('table-reports');
   repTbody.innerHTML = '';
   if (state.reports.length === 0) {
@@ -793,5 +746,4 @@ function renderAll() {
   document.getElementById('tar-tier3').value = state.tariff.tier3Rate;
 }
 
-// Jalankan pemeriksaan sesi login saat halaman dimuat
 initAuthSession();
